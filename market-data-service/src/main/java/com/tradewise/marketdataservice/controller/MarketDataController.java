@@ -1,6 +1,7 @@
 package com.tradewise.marketdataservice.controller;
 
 import com.tradewise.marketdataservice.dto.StockPrice;
+import com.tradewise.marketdataservice.entity.Stock;
 import com.tradewise.marketdataservice.service.MarketDataService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,6 @@ public class MarketDataController {
 
     /**
      * Get all stocks with current prices
-     * @return
      */
     @GetMapping("/stocks")
     public ResponseEntity<List<StockPrice>> getAllStocks(){
@@ -39,10 +39,9 @@ public class MarketDataController {
     /**
      * Get all stocks
      * Shows which stocks are available for trading
-     * @return
      */
     @GetMapping("/stocks/list")
-    public ResponseEntity<List<StockPrice>> getStockList(){
+    public ResponseEntity<List<Stock>> getStockList(){
         return ResponseEntity.ok(marketDataService.getAllStocks());
     }
 
