@@ -15,11 +15,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -30,6 +32,12 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final MarketDataClient marketDataClient;
     private final UserServiceClient userServiceClient;
+    private final KafkaTemplate<String,Object> kafkaTemplate;
+
+
+    private static final String ORDER_EXECUTED_TOPIC = "order.executed";
+    private static final String ORDER_FAILED_TOPIC = "order.failed";
+
 
    /*
        1 - Get Current Price from the market
@@ -42,6 +50,8 @@ public class OrderService {
          log.info("Placing {} order: {} x {} for user: {}" ,
                  request.getType() , request.getQuantity() ,
                  request.getSymbol() , request.getUserId());
+
+        validateOrder(request);
 
 
         StockPrice priceData = marketDataClient.getStockPrice(request.getSymbol().toUpperCase());
@@ -83,16 +93,65 @@ public class OrderService {
                     request.getSymbol() , currentPrice
             );
 
+            publishOrderEvent(ORDER_EXECUTED_TOPIC,savedOrder,null);
+
 
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            savedOrder.setStatus(OrderStatus.FAILED);
+            savedOrder.setFailureReason(e.getMessage());
+            orderRepository.save(savedOrder);
+
+            log.error("Order Failed : {} , reason: {}",savedOrder.getId() , e.getMessage());
+
+            publishOrderEvent(ORDER_FAILED_TOPIC,savedOrder,e.getMessage());
         }
 
+        return savedOrder;
 
+    }
 
+    private void publishOrderEvent(String topic , Order order ,String reason){
 
+        Map<String,Object> orderEvent = new HashMap<>();
+        orderEvent.put("orderId",order.getId());
+        orderEvent.put("userId",order.getUserId());
+        orderEvent.put("symbol",order.getSymbol());
+        orderEvent.put("type",order.getType().name());
+        orderEvent.put("quantity",order.getQuantity());
+        orderEvent.put("price",order.getPrice());
+        orderEvent.put("totalAmount",order.getTotalAmount());
+        orderEvent.put("status",order.getStatus());
+        if(reason != null) orderEvent.put("reason",reason);
 
+        kafkaTemplate.send(topic,order.getId(),orderEvent);
 
+        log.info("Event published: {} for : {}",topic , order.getId());
+
+    }
+
+    private void validateOrder(OrderRequest request) {
+
+        if (request.getQuantity() <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Quantity must be greater than zero"
+            );
+        }
+
+        if (request.getSymbol() == null ||
+                request.getSymbol().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Stock symbol is required"
+            );
+        }
+
+        if (request.getType() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Order type is required"
+            );
+        }
     }
 
 
