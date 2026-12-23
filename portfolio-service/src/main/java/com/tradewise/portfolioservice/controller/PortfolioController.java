@@ -36,5 +36,14 @@ public class PortfolioController {
 
     }
 
+    @PostMapping("/internal/{userId}/sell")
+    public ResponseEntity<Void> sellHolding(
+            @PathVariable String userId,
+            @RequestParam String symbol,
+            @RequestParam int quantity) {
+        portfolioService.sellHolding(userId, symbol, quantity);
+        return ResponseEntity.noContent().build();
+    }
+
 
 }

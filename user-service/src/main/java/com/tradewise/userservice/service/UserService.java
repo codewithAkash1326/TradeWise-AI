@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.SecretKey;
@@ -135,11 +136,13 @@ public class UserService {
 
     }
 
+    @Transactional
     public UserResponse addFunds(String userId , BigDecimal amount){
 
         log.info("Adding funds in wallet of user : {}",userId);
 
-        User user = userRepository.findById(userId)
+        validateAmount(amount);
+        User user = userRepository.findUserForUpdate(userId)
                 .orElseThrow(()-> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User Not Found"
@@ -157,11 +160,13 @@ public class UserService {
     }
 
 
+    @Transactional
     public UserResponse deductFunds(String userId , BigDecimal amount){
 
         log.info("Deduction funds in wallet of user : {}",userId);
 
-        User user = userRepository.findById(userId)
+        validateAmount(amount);
+        User user = userRepository.findUserForUpdate(userId)
                 .orElseThrow(()-> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User Not Found"
@@ -182,6 +187,12 @@ public class UserService {
         log.info("Funds Deducted  : {} to user {}",amount ,userId);
 
         return buildUserResponse(savedUser);
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
+        }
     }
 
     private UserResponse buildUserResponse(User user){

@@ -9,6 +9,10 @@ import com.tradewise.portfolioservice.repository.HoldingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Locale;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -24,6 +28,31 @@ public class PortfolioService {
 
     private final HoldingRepository holdingRepository;
     private final MarketDataClient marketDataClient;
+
+    @Transactional
+    public void sellHolding(String userId, String symbol, int quantity) {
+        if (userId == null || userId.isBlank() || symbol == null || symbol.isBlank() || quantity <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sell request");
+        }
+
+        Holding holding = holdingRepository.findHoldingForUpdate(userId, symbol.trim().toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Holding not found"));
+        if (holding.getQuantity() < quantity) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Insufficient shares");
+        }
+
+        int remaining = holding.getQuantity() - quantity;
+        
+        if (remaining == 0) {
+            holdingRepository.delete(holding);
+        } else {
+            BigDecimal remainingInvested = holding.getTotalInvested()
+                    .multiply(BigDecimal.valueOf(remaining))
+                    .divide(BigDecimal.valueOf(holding.getQuantity()), 2, RoundingMode.HALF_UP);
+            holding.setQuantity(remaining);
+            holding.setTotalInvested(remainingInvested);
+        }
+    }
 
     /*
       Get portfolio with current P&L calculation
