@@ -4,15 +4,12 @@ import com.tradewise.orderservice.dto.OrderRequest;
 import com.tradewise.orderservice.entity.Order;
 import com.tradewise.orderservice.service.OrderService;
 import jakarta.validation.Valid;
-import jakarta.websocket.server.PathParam;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.w3c.dom.stylesheets.LinkStyle;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -36,13 +33,13 @@ public class OrderController {
     }
 
 
-    @GetMapping
+    @GetMapping("/{orderId}")
     public ResponseEntity<Order> getOrder(
             @PathVariable String orderId,
             @RequestHeader("X-User-Id") String userId
     ){
 
-        Order order = OrderService.getOrder(orderId);
+        Order order = orderService.getOrder(orderId);
 
         if(!order.getUserId().equals(userId)){
             return ResponseEntity.status(403).build();
@@ -53,14 +50,14 @@ public class OrderController {
 
 
     @GetMapping
-    public ResponseEntity<List<Order>> getMyOrder(
+    public ResponseEntity<Page<Order>> getMyOrder(
             @RequestHeader("X-User-Id") String userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ){
 
         return ResponseEntity.ok(
-                OrderService.getMyOrders(userId,page,size)
+                orderService.getMyOrder(userId,page,size)
         );
     }
 

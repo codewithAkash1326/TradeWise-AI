@@ -33,6 +33,10 @@ market:
   service:
     url: ${MARKET_SERVICE_URL}
 
+portfolio:
+  service:
+    url: ${PORTFOLIO_SERVICE_URL:http://localhost:8084}
+
 
 management:
   endpoints:

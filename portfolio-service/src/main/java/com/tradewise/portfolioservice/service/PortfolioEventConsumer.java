@@ -7,12 +7,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Locale;
 
 @Service
 @Slf4j
@@ -22,12 +22,10 @@ public class PortfolioEventConsumer {
     private final HoldingRepository holdingRepository;
 
     @KafkaListener(topics = "order.executed")
+    @Transactional
     public void consumeOrderExecuted(@Payload Map<String,Object> payload){
-
-        try{
-
             String userId = (String) payload.get("userId");
-            String symbol = (String) payload.get("symbol");
+            String symbol = ((String) payload.get("symbol")).trim().toUpperCase(Locale.ROOT);
             String type = (String) payload.get("type");
 
             int quantity = Integer.parseInt(payload.get("quantity").toString());
@@ -43,14 +41,7 @@ public class PortfolioEventConsumer {
             if("BUY_ORDER".equals(type)){
                 addHolding(userId,symbol,price,quantity);
             }
-            else if("SELL_ORDER".equals(type)){
-                removeHolding(userId,symbol,price,quantity);
-            }
-
-        } catch (Exception e) {
-
-            log.error("Error updating portfolio : {}",e.getMessage());
-        }
+            // SELL holdings are deducted synchronously by sellHolding().
 
     }
 
@@ -59,7 +50,7 @@ public class PortfolioEventConsumer {
     private void addHolding(String userId , String symbol , BigDecimal price , int quantity){
 
             Holding holding = holdingRepository
-                             .findByUserIdAndSymbol(userId, symbol)
+                             .findHoldingForUpdate(userId, symbol)
                              .orElse(null);
 
             if(holding == null){
@@ -68,6 +59,7 @@ public class PortfolioEventConsumer {
 
                 holding = new Holding();
                 holding.setSymbol(symbol);
+                holding.setCompanyName(symbol);
                 holding.setQuantity(quantity);
                 holding.setUserId(userId);
                 holding.setAverageBuyPrice(price);
@@ -101,34 +93,4 @@ public class PortfolioEventConsumer {
 
 
 
-    private void removeHolding(String userId , String symbol , BigDecimal price , int quantity){
-
-        Holding holding = holdingRepository
-                .findByUserIdAndSymbol(userId, symbol)
-                .orElseThrow(()-> new RuntimeException("Holding not found "+ symbol));
-
-        if(holding.getQuantity() < quantity){
-             throw new RuntimeException("Insufficient shares to SELL");
-        }
-
-        int new_quantity = holding.getQuantity() - quantity;
-
-        if(new_quantity == 0){
-            holdingRepository.delete(holding);
-            log.info("Holding removed : {} sold all shares of: {}" , userId , symbol);
-        }
-
-        else{
-
-            BigDecimal newInvestedAmount = holding.getAverageBuyPrice()
-                    .multiply(BigDecimal.valueOf(new_quantity));
-
-            holding.setQuantity(new_quantity);
-            holding.setTotalInvested(newInvestedAmount);
-
-            holdingRepository.save(holding);
-            log.info("Holding reduced : {} now has {} shares of {}",userId,new_quantity,symbol);
-        }
-
-    }
 }
