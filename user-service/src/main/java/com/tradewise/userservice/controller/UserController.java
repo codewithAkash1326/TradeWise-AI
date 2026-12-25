@@ -3,6 +3,7 @@ package com.tradewise.userservice.controller;
 import com.tradewise.userservice.dto.AuthResponse;
 import com.tradewise.userservice.dto.LoginRequest;
 import com.tradewise.userservice.dto.RegisterRequest;
+import com.tradewise.userservice.dto.RefreshTokenRequest;
 import com.tradewise.userservice.dto.UserResponse;
 import com.tradewise.userservice.service.UserService;
 import jakarta.validation.Valid;
@@ -37,6 +38,12 @@ public class UserController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(userService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(
+            @Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(userService.refresh(request));
     }
 
 
