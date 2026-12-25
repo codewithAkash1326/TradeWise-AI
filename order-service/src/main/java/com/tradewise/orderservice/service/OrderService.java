@@ -94,7 +94,7 @@ public class OrderService {
             HttpStatus status = HttpStatus.SERVICE_UNAVAILABLE;
 
             String reason = "Trading service unavailable; check order before retrying";
-            
+
             if (e instanceof FeignException feign &&
                     (feign.status() == 422 || feign.status() == 404 || feign.status() == 400)) {
                 status = HttpStatus.UNPROCESSABLE_ENTITY;

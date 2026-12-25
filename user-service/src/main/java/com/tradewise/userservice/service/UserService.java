@@ -3,10 +3,12 @@ package com.tradewise.userservice.service;
 import com.tradewise.userservice.dto.AuthResponse;
 import com.tradewise.userservice.dto.LoginRequest;
 import com.tradewise.userservice.dto.RegisterRequest;
+import com.tradewise.userservice.dto.RefreshTokenRequest;
 import com.tradewise.userservice.dto.UserResponse;
 import com.tradewise.userservice.entity.User;
 import com.tradewise.userservice.repository.UserRepository;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
@@ -75,6 +77,27 @@ public class UserService {
         log.info("user login successful : {}" , request.getEmail());
 
         return response;
+    }
+
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        try {
+            var claims = Jwts.parser()
+                    .verifyWith(getSignInKey())
+                    .build()
+                    .parseSignedClaims(request.getRefreshToken())
+                    .getPayload();
+
+            String userId = claims.get("userId", String.class);
+            if (userId == null || userId.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+            }
+
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+            return buildAuthResponse(user);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token");
+        }
     }
 
 
