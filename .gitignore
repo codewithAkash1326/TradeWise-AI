@@ -1,2 +1,40 @@
-﻿.env
+.env
 **/target/
+
+# Python virtual environments and generated files
+**/.venv/
+**/venv/
+**/env/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+
+# IDE and editor state
+.idea/
+.vscode/
+*.iml
+
+# Operating system and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Logs and local runtime output
+*.log
+logs/
+**/logs/
+*.pid
+*.seed
+
+# Frontend/build artifacts if added later
+node_modules/
+dist/
+build/

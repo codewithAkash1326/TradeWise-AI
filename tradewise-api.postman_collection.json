@@ -1,0 +1,58 @@
+{
+  "info": {
+    "_postman_id": "d3e2bc78-aec5-4fd2-b71a-6d0b8c0fb4f1",
+    "name": "TradeWise API Gateway",
+    "description": "Public HTTP endpoints routed by the TradeWise API Gateway. Internal service endpoints and the private MCP server are excluded.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "paste-jwt-here" },
+    { "key": "sessionId", "value": "paste-session-id-here" },
+    { "key": "orderId", "value": "paste-order-id-here" },
+    { "key": "userId", "value": "paste-user-id-here" }
+  ],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        { "name": "Register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"change-me\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"initialDeposit\": 10000\n}" }, "url": "{{baseUrl}}/api/v1/users/register" } },
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"change-me\"\n}" }, "url": "{{baseUrl}}/api/v1/users/login" } },
+        { "name": "Refresh token", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"paste-refresh-token-here\"\n}" }, "url": "{{baseUrl}}/api/v1/users/refresh" } },
+        { "name": "Get my profile", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" } },
+        { "name": "Add funds", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/v1/users/{{userId}}/funds/add?amount=1000" } }
+      ]
+    },
+    {
+      "name": "Market data",
+      "item": [
+        { "name": "List current prices", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/market/stocks" } },
+        { "name": "Get price by symbol", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/market/stocks/AAPL" } },
+        { "name": "List tradable stocks", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/market/stocks/list" } }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        { "name": "Place order", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"symbol\": \"AAPL\",\n  \"type\": \"BUY\",\n  \"quantity\": 1\n}" }, "url": "{{baseUrl}}/api/v1/orders" } },
+        { "name": "List my orders", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/orders?page=0&size=10" } },
+        { "name": "Get order", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/orders/{{orderId}}" } }
+      ]
+    },
+    {
+      "name": "Portfolio",
+      "item": [
+        { "name": "Get my portfolio", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/v1/portfolio/me" } }
+      ]
+    },
+    {
+      "name": "AI chat",
+      "item": [
+        { "name": "Create session", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/v1/ai/sessions" } },
+        { "name": "Send message", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"text\": \"Summarize my portfolio.\"\n}" }, "url": "{{baseUrl}}/api/v1/ai/sessions/{{sessionId}}/messages" } },
+        { "name": "Close session", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }, "method": "DELETE", "url": "{{baseUrl}}/api/v1/ai/sessions/{{sessionId}}" } },
+        { "name": "AI health", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/ai/health" } }
+      ]
+    }
+  ]
+}
