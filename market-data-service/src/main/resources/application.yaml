@@ -3,7 +3,7 @@
     name: market-data-service
 
   datasource:
-    url: jdbc:mysql://localhost:3306/tradewise_market_db?createIfDatabaseNotExist=true
+    url: jdbc:mysql://localhost:3306/tradewise_market_db?createDatabaseIfNotExist=true
     username: root
     password: ${MYSQL_ROOT_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver

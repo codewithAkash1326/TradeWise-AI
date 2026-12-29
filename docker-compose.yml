@@ -2,6 +2,40 @@
 
 services:
 
+  ai-postgres:
+    image: postgres:16-alpine
+    container_name: tradewise-ai-postgres
+    environment:
+      POSTGRES_DB: tradewise_ai
+      POSTGRES_USER: tradewise
+      POSTGRES_PASSWORD: ${AI_POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ai-postgres-data:/var/lib/postgresql/data
+    networks:
+      - trading-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradewise -d tradewise_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: tradewise-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - trading-network
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -q --spider http://localhost:6333/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   # MYSQL â€” User, Order, Portfolio databases
   # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -72,7 +106,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_LOG_RETENTION_HOURS: 168
 
-      # Unique cluster ID â€” required for KRaft
+      # Unique cluster ID required for KRaft
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
 
     networks:
@@ -85,6 +119,8 @@ services:
 
 volumes:
   mysql-data:
+  ai-postgres-data:
+  qdrant-data:
 
 networks:
   trading-network:

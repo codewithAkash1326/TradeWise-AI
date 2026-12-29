@@ -1,6 +1,6 @@
 package com.tradewise.orderservice.dto;
 
-import com.tradewise.userservice.entity.UserStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
